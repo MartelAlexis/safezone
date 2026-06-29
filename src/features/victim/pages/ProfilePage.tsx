@@ -1,0 +1,219 @@
+import { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Card, Button, Input, Alert } from '@/shared/components'
+import { ArrowLeft, User, Mail, Shield, Calendar, Edit2, Save, X } from 'lucide-react'
+
+export const ProfilePage = () => {
+  const navigate = useNavigate()
+  const [isEditing, setIsEditing] = useState(false)
+  const [user, setUser] = useState<any>(null)
+  const [formData, setFormData] = useState<any>(null)
+  const [isSaving, setIsSaving] = useState(false)
+
+  useEffect(() => {
+    const userData = localStorage.getItem('user')
+    if (userData) {
+      const parsedUser = JSON.parse(userData)
+      setUser(parsedUser)
+      setFormData(parsedUser)
+    }
+  }, [])
+
+  const handleChange = (field: string, value: string) => {
+    setFormData((prev: any) => ({ ...prev, [field]: value }))
+  }
+
+  const handleSave = async () => {
+    setIsSaving(true)
+    try {
+      
+      sessionStorage.setItem('user', JSON.stringify(formData))
+      setUser(formData)
+      setIsEditing(false)
+    } catch (error) {
+      console.error('Error guardando cambios:', error)
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const getRoleLabel = (role: string) => {
+    const labels: Record<string, string> = {
+      VICTIM: 'Victim',
+      PSYCHOLOGIST: 'Psychologist',
+      DEFENDER: 'Legal Defender',
+    }
+    return labels[role] || role
+  }
+
+  const getRoleColor = (role: string) => {
+    const colors: Record<string, string> = {
+      VICTIM: 'bg-blue-50 text-blue-700',
+      PSYCHOLOGIST: 'bg-secondary/10 text-secondary',
+      DEFENDER: 'bg-primary/10 text-primary',
+    }
+    return colors[role] || 'bg-gray-100 text-gray-700'
+  }
+
+  if (!user) {
+    return (
+      <div className="p-8 text-center">
+        <p className="text-gray-600">Loading profile...</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-8 max-w-2xl mx-auto">
+      
+      <div className="mb-8">
+        <button
+          onClick={() => navigate('/dashboard/victim')}
+          className="flex items-center gap-2 text-primary hover:text-primary/80 font-medium mb-4 transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back
+        </button>
+        <div className="flex items-center justify-between">
+          <h1 className="text-3xl font-bold text-gray-900">My Profile</h1>
+          {!isEditing && (
+            <Button
+              variant="outline"
+              onClick={() => setIsEditing(true)}
+            >
+              <Edit2 className="w-4 h-4 mr-2" />
+              Edit
+            </Button>
+          )}
+        </div>
+      </div>
+
+      
+      <Card className="mb-6 text-center py-8">
+        <div className="w-20 h-20 bg-gradient-to-br from-primary to-secondary rounded-full flex items-center justify-center mx-auto mb-4">
+          <User className="w-10 h-10 text-white" />
+        </div>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">{user.name}</h2>
+        <div className="flex justify-center gap-2">
+          <span className={`px-3 py-1 rounded-full text-sm font-medium ${getRoleColor(user.role)}`}>
+            {getRoleLabel(user.role)}
+          </span>
+        </div>
+      </Card>
+
+      
+      {isEditing ? (
+        <Card title="Edit Information" className="mb-6">
+          <div className="space-y-4">
+            <Input
+              label="Full name"
+              value={formData?.name}
+              onChange={(value) => handleChange('name', value)}
+            />
+            <Input
+              label="Email address"
+              type="email"
+              value={formData?.email}
+              onChange={(value) => handleChange('email', value)}
+              disabled
+            />
+            
+            <div className="border-t border-gray-200 pt-4 mt-4">
+              <div className="flex gap-3 justify-end">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setFormData(user)
+                    setIsEditing(false)
+                  }}
+                  disabled={isSaving}
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  Cancel
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={handleSave}
+                  isLoading={isSaving}
+                >
+                  <Save className="w-4 h-4 mr-2" />
+                  Save changes
+                </Button>
+              </div>
+            </div>
+          </div>
+        </Card>
+      ) : (
+        <Card title="Personal Information" className="mb-6">
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+              <User className="w-5 h-5 text-gray-600" />
+              <div>
+                <p className="text-sm text-gray-600">Name</p>
+                <p className="font-semibold text-gray-900">{user.name}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+              <Mail className="w-5 h-5 text-gray-600" />
+              <div>
+                <p className="text-sm text-gray-600">Email Address</p>
+                <p className="font-semibold text-gray-900">{user.email}</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+              <Shield className="w-5 h-5 text-gray-600" />
+              <div>
+                <p className="text-sm text-gray-600">Role</p>
+                <p className="font-semibold text-gray-900">{getRoleLabel(user.role)}</p>
+              </div>
+            </div>
+
+            {user.createdAt && (
+              <div className="flex items-center gap-3 p-4 bg-gray-50 rounded-lg">
+                <Calendar className="w-5 h-5 text-gray-600" />
+                <div>
+                  <p className="text-sm text-gray-600">Registration Date</p>
+                  <p className="font-semibold text-gray-900">
+                    {new Date(user.createdAt).toLocaleDateString('en-US', {
+                      year: 'numeric',
+                      month: 'long',
+                      day: 'numeric',
+                    })}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+        </Card>
+      )}
+
+      
+      <Card title="Security" className="mb-6">
+        <div className="space-y-3">
+          <Alert
+            type="info"
+            message="Your password is encrypted and protected. We never share it with third parties."
+          />
+          <Button variant="outline" className="w-full" onClick={() => navigate('/victim/password')}>
+            Change password
+          </Button>
+        </div>
+      </Card>
+
+      
+      <Card title="Privacy and Data">
+        <div className="space-y-3">
+          <Alert
+            type="info"
+            message="All your data is encrypted and only assigned professionals can access it."
+          />
+          <Button variant="outline" className="w-full">
+            View privacy policy
+          </Button>
+        </div>
+      </Card>
+    </div>
+  )
+}
